@@ -98,7 +98,7 @@ export default function CalendarPage() {
           buttonClass={(b) => cn("cal-btn", b.isSelected && "cal-btn-on")}
           buttonGroupClass="cal-btn-group"
           // "+N개 더보기" 팝업은 달력 바깥(body)에 그려져요. 같은 이름을 붙여야 일정 색이 똑같이 나와요
-          popoverClass="calendar-wrap"
+          popoverClass="calendar-wrap cal-popover"
           toolbarClass="cal-toolbar"
           toolbarTitleClass="cal-title"
           // 일정 색: AI = 노랑, 직접 = 파랑, 취소 = 회색 + 취소선

@@ -386,6 +386,20 @@
 .calendar-wrap .cal-ev .cal-time {
   flex-shrink: 0;
 }
+/* "+N개 더보기" 팝업: 글자 길이만큼 넓어지면 화면 왼쪽 밖으로 밀려나요. 폭을 묶고 긴 제목·장소는 …으로 잘라요 */
+.cal-popover {
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 1rem));
+}
+/* 좁은 화면 규칙(아래 clip)보다 이겨야 해서 .calendar-wrap을 같이 붙여요. 팝업은 넓어서 …을 보여 줘도 돼요 */
+.calendar-wrap.cal-popover .cal-ev,
+.calendar-wrap.cal-popover .cal-ev * {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 /* 좁은 화면: 제목·버튼·사이 간격을 줄여서 위쪽 줄이 두 줄로 넘치지 않게 (360px 휴대폰까지 한 줄).
    날짜 칸이 좁아서 일정은 …을 빼고 안쪽 여백을 줄여 한 글자라도 더 보여줘요 */
 @media (max-width: 40rem) {
