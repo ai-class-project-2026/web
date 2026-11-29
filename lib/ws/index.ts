@@ -313,14 +313,15 @@ export function useTodosChanged(channelId: number | undefined, onChange: () => v
   }, [channelId]);
 }
 
-type SugState = { channelId: number; suggestions: Suggestion[]; registered: Suggestion[] };
-const emptySugState = (channelId: number): SugState => ({ channelId, suggestions: [], registered: [] });
+type SugState = { channelId: number; suggestions: Suggestion[]; registered: Suggestion[]; taken: Suggestion[] };
+const emptySugState = (channelId: number): SugState => ({ channelId, suggestions: [], registered: [], taken: [] });
 
 /**
  * Pending AI schedule cards of a channel.
  *   const { suggestions, registered, act, revise } = useSuggestions(channelId);
  *   act(id, "added") | act(id, "ignored") | act(id, "edited", correctedEvent) | revise(id, "8시로 바꿔줘")
  * registered: 내가 [추가]/[수정]으로 등록한 카드. 지우지 않고 "등록됨"으로 보여 줄 수 있게 따로 남겨요.
+ * taken: 내가 처리하기 전에 다른 팀원이 먼저 처리해서 닫힌 카드. 수정 폼을 열어 둔 카드라면 "먼저 처리됐어요"를 알려 줄 때 써요.
  */
 export function useSuggestions(
   channelId: number,
@@ -333,6 +334,8 @@ export function useSuggestions(
   const known = useRef(new Map<number, Suggestion>());
   // 이미 처리된 카드 번호: 늦게 도착한 GET/푸시가 지워진 카드를 되살리지 못하게 기억해 둬요
   const resolved = useRef(new Set<number>());
+  // 내가 [추가]/[수정]/[무시]를 보내고 답을 기다리는 카드: 이 사이에 온 "처리됨" 푸시는 내 처리라서 taken에 넣지 않아요
+  const acting = useRef(new Set<number>());
   const onResolvedRef = useRef(onResolved);
   useEffect(() => {
     onResolvedRef.current = onResolved;
@@ -341,6 +344,19 @@ export function useSuggestions(
     (f: (s: SugState) => SugState) =>
       setState((s) => f(s.channelId === channelId ? s : emptySugState(channelId))),
     [channelId],
+  );
+
+  /** 카드를 목록에서 빼요. byOther면 다른 팀원이 먼저 처리한 카드로 남겨요 */
+  const close = useCallback(
+    (id: number, byOther: boolean) => {
+      const card = known.current.get(id);
+      update((s) => ({
+        ...s,
+        suggestions: s.suggestions.filter((x) => x.id !== id),
+        taken: byOther && card ? [...s.taken.filter((x) => x.id !== id), card] : s.taken,
+      }));
+    },
+    [update],
   );
 
   useEffect(() => {
@@ -385,9 +401,10 @@ export function useSuggestions(
       }
       if (p.type === "suggestion_resolved") {
         const id = p.data.suggestion.id;
+        const byOther = !resolved.current.has(id) && !acting.current.has(id);
         resolved.current.add(id);
         during?.delete(id);
-        update((s) => ({ ...s, suggestions: s.suggestions.filter((x) => x.id !== id) }));
+        close(id, byOther);
         onResolvedRef.current?.(p.data);
       }
     });
@@ -395,7 +412,7 @@ export function useSuggestions(
       alive = false;
       off();
     };
-  }, [channelId, update]);
+  }, [channelId, update, close]);
 
   const act = useCallback(
     async (
@@ -406,13 +423,20 @@ export function useSuggestions(
       changed?: EventField[],
     ) => {
       const card = known.current.get(id);
-      const { data, error, response } = await api.POST("/suggestions/{suggestion_id}/action", {
-        params: { path: { suggestion_id: id } },
-        body: { action, event, changed },
-      });
+      acting.current.add(id);
+      const { data, error, response } = await api
+        .POST("/suggestions/{suggestion_id}/action", {
+          params: { path: { suggestion_id: id } },
+          body: { action, event, changed },
+        })
+        .finally(() => acting.current.delete(id));
       // 409 = 다른 사람이 먼저 처리한 카드예요. 이미 끝난 일이니 카드를 지워요.
       const conflict = response.status === 409;
-      if (data || conflict) {
+      if (conflict) {
+        // 409는 확실히 남이 먼저 처리한 거예요 (처리됨 푸시가 내 요청 중에 와서 내 것으로 보였어도)
+        resolved.current.add(id);
+        close(id, true);
+      } else if (data) {
         resolved.current.add(id);
         const keep = data && action !== "ignored" && card;
         update((s) => ({
@@ -427,7 +451,7 @@ export function useSuggestions(
       }
       return { ok: !!data, conflict, event: data?.event ?? null, error };
     },
-    [update],
+    [update, close],
   );
 
   /** 카드를 한 줄 말로 고쳐요 ("8시로 바꿔줘"). 고친 카드는 모든 팀원 화면에서 같은 자리에서 바뀌어요. changed: 바뀐 칸 이름 */
@@ -443,12 +467,12 @@ export function useSuggestions(
         update((s) => ({ ...s, suggestions: s.suggestions.map((x) => (x.id === id ? data.suggestion : x)) }));
       } else if (conflict) {
         resolved.current.add(id);
-        update((s) => ({ ...s, suggestions: s.suggestions.filter((x) => x.id !== id) }));
+        close(id, true);
       }
       return { ok: !!data, changed: data?.changed ?? [], conflict, error };
     },
-    [update],
+    [update, close],
   );
 
-  return { suggestions: cur.suggestions, registered: cur.registered, act, revise };
+  return { suggestions: cur.suggestions, registered: cur.registered, taken: cur.taken, act, revise };
 }

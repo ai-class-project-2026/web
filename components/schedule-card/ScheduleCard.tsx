@@ -24,10 +24,14 @@ const KIND = {
   cancel: { badge: "일정 취소", question: "", ok: "일정 취소하기", tone: "bg-destructive/10 text-destructive" },
 } as const;
 
-export function ScheduleCard({ suggestion, onAct, onRevise, current, registered = false }: {
+export function ScheduleCard({ suggestion, onAct, onRevise, current, registered = false, taken = false, onEditingChange }: {
   suggestion: Suggestion;
   /** 내가 이미 등록한 카드: 버튼 대신 "등록됨"을 보여줘요 (기획서 6.1) */
   registered?: boolean;
+  /** 다른 팀원이 먼저 처리해서 닫힌 카드: 열어 둔 수정 폼에 안내를 보여 주고 다시 보내지 못하게 해요 */
+  taken?: boolean;
+  /** 수정 폼을 열고 닫을 때 불려요 */
+  onEditingChange?: (editing: boolean) => void;
   /** 결과로 에러 문구(string)를 돌려주면 카드에 보여줘요 */
   onAct: (action: Action, edited?: EventInput, changed?: EventField[]) => unknown;
   /** 한 줄 말로 고치기. 바뀐 칸 이름 목록, 또는 에러 문구(string)를 돌려줘요. 없으면 입력칸을 안 보여줘요 (데모) */
@@ -37,7 +41,11 @@ export function ScheduleCard({ suggestion, onAct, onRevise, current, registered 
 }) {
   const { kind, event } = suggestion.payload;
   const k = KIND[kind];
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditingState] = useState(false);
+  const setEditing = (on: boolean) => {
+    setEditingState(on);
+    onEditingChange?.(on);
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [say, setSay] = useState("");
@@ -71,7 +79,7 @@ export function ScheduleCard({ suggestion, onAct, onRevise, current, registered 
   };
 
   const struck = kind === "cancel" && "line-through decoration-destructive decoration-2";
-  const question = registered ? "" : kind === "cancel" ? `${shortDate(event.date, event.weekday)} ${event.title}${eulReul(event.title)} 취소할까요?` : k.question;
+  const question = registered || taken ? "" : kind === "cancel" ? `${shortDate(event.date, event.weekday)} ${event.title}${eulReul(event.title)} 취소할까요?` : k.question;
 
   // 플래너에서 뜯어낸 쪽지: 왼쪽 달력 한 장(노랑) | 점선(절취선) | 오른쪽 내용
   return (
@@ -90,7 +98,8 @@ export function ScheduleCard({ suggestion, onAct, onRevise, current, registered 
 
         {editing && !registered ? (
           <>
-            <EditForm event={event} update={kind === "update"} busy={busy} onCancel={() => setEditing(false)} onSave={(e, changed) => run("edited", e, changed)} />
+            {taken && <p role="status" className="mb-2 break-keep text-xs text-destructive">다른 팀원이 먼저 처리해서 카드가 닫혔어요. 고친 내용은 반영되지 않아요</p>}
+            <EditForm event={event} update={kind === "update"} busy={busy || taken} onCancel={() => setEditing(false)} onSave={(e, changed) => run("edited", e, changed)} />
             {/* 고쳐서 추가하다 실패해도 이유가 보이게, 수정 중에도 에러를 보여줘요 */}
             {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
           </>

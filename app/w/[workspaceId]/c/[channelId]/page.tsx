@@ -61,7 +61,7 @@ function LiveChat({ channelId }: { channelId: number }) {
   const ws = useWorkspace();
   const { messages, send, loadOlder, hasMore, loadError, loaded, denied } = useMessages(channelId);
   // 다른 팀원이 카드를 처리해 일정이 바뀌면 WorkspaceProvider가 "일정 바뀜" 알림을 받아 캘린더와 오른쪽 일정 칸을 새로고침해요
-  const { suggestions, registered, act, revise } = useSuggestions(channelId);
+  const { suggestions, registered, taken, act, revise } = useSuggestions(channelId);
 
   const onAct = async (s: Suggestion, action: Action, edited?: EventInput, changed?: EventField[]) => {
     try {
@@ -109,6 +109,7 @@ function LiveChat({ channelId }: { channelId: number }) {
       onSend={send}
       suggestions={suggestions}
       registered={registered}
+      taken={taken}
       onAct={onAct}
       onRevise={onRevise}
       onReport={onReport}
@@ -166,7 +167,7 @@ function DemoChat({ channelId }: { channelId: number }) {
 }
 
 /* 공통 화면 */
-function ChatView({ channelId, messages, hasMore, onLoadOlder, onSend, suggestions, registered = [], onAct, onRevise, onReport, loaded = true, loadError = false }: {
+function ChatView({ channelId, messages, hasMore, onLoadOlder, onSend, suggestions, registered = [], taken = [], onAct, onRevise, onReport, loaded = true, loadError = false }: {
   channelId: number;
   messages: Message[];
   hasMore: boolean;
@@ -175,6 +176,8 @@ function ChatView({ channelId, messages, hasMore, onLoadOlder, onSend, suggestio
   suggestions: Suggestion[];
   /** 내가 등록해서 "등록됨"으로 보여 줄 카드 */
   registered?: Suggestion[];
+  /** 다른 팀원이 먼저 처리해서 닫힌 카드. 내가 수정 폼을 열어 둔 카드만 안내와 함께 남겨요 */
+  taken?: Suggestion[];
   loaded?: boolean;
   loadError?: boolean;
   onAct: (s: Suggestion, action: Action, edited?: EventInput, changed?: EventField[]) => Promise<string | null>;
@@ -188,18 +191,32 @@ function ChatView({ channelId, messages, hasMore, onLoadOlder, onSend, suggestio
   const [draft, setDraft] = useState<EventDraft | null>(null);
   // 일정 변경 카드를 누른 순간의 원래 일정. "등록됨" 카드의 줄 그은 줄은 바뀐 뒤의 일정이 아니라 이 값을 보여 줘요
   const [before, setBefore] = useState<Record<number, Event | undefined>>({});
+  // 수정 폼을 열어 둔 카드. 그 사이 다른 팀원이 처리해도 폼이 말없이 사라지지 않게 기억해요
+  const [editing, setEditing] = useState<Set<number>>(new Set());
 
   // 캘린더·할 일 화면의 "채팅으로 돌아가기"가 이 채널로 돌아오게 기억해 둬요
   useEffect(() => rememberChannel(ws.base, channelId), [ws.base, channelId]);
 
   const doneIds = new Set(registered.map((s) => s.id));
-  const cards: TimelineCard[] = [...suggestions.filter((s) => !doneIds.has(s.id)), ...registered].map((s) => ({
+  const takenIds = new Set(taken.map((s) => s.id));
+  const cards: TimelineCard[] = [
+    ...suggestions.filter((s) => !doneIds.has(s.id)),
+    ...registered,
+    ...taken.filter((s) => editing.has(s.id) && !doneIds.has(s.id)),
+  ].map((s) => ({
     key: `s${s.id}`,
     created_at: s.created_at,
     node: (
       <ScheduleCard
         suggestion={s}
         registered={doneIds.has(s.id)}
+        taken={takenIds.has(s.id)}
+        onEditingChange={(on) => setEditing((ids) => {
+          const next = new Set(ids);
+          if (on) next.add(s.id);
+          else next.delete(s.id);
+          return next;
+        })}
         current={doneIds.has(s.id) ? before[s.id] : ws.events.find((e) => e.id === s.payload.event_id)}
         onAct={(action, edited, changed) => {
           if (!doneIds.has(s.id)) setBefore((b) => ({ ...b, [s.id]: ws.events.find((e) => e.id === s.payload.event_id) }));
