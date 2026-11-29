@@ -3,7 +3,7 @@
 // 설정 화면: 워크스페이스 이름, AI 일정 on/off, 욕설 필터 방식/민감도, 멤버, 초대 링크.
 // 저장(PATCH /workspaces/{id})은 방장(owner)만 할 수 있어요. 아니면 서버가 403을 돌려줘요.
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { cn } from "cn";
 import { Segmented } from "@/components/ui/segmented";
 import type { Workspace } from "@/lib/api";
@@ -44,6 +44,8 @@ function SettingsForm({ workspace }: { workspace: Workspace }) {
   const [level, setLevel] = useState(workspace.filter_level);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [nameError, setNameError] = useState("");
+  const nameRef = useRef<HTMLInputElement>(null);
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
   const locked = !ws.isOwner;
@@ -51,9 +53,16 @@ function SettingsForm({ workspace }: { workspace: Workspace }) {
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    setBusy(true);
     setSaved(false);
-    const err = await ws.updateWorkspace({ name: name.trim() || workspace.name, ai_schedule_on: ai, filter_mode: mode, filter_level: level });
+    // 빈 이름은 보내지 않아요. 예전에는 몰래 옛 이름으로 저장하고 "저장됐어요"를 띄워서, 입력칸만 빈 채로 남았어요.
+    // 안내는 입력칸 바로 아래에 띄우고 그 칸으로 옮겨 가요 (아래쪽 오류 줄은 저장 줄에 가려 안 보일 수 있어요)
+    if (!name.trim()) {
+      setNameError("프로젝트 이름을 적어 주세요");
+      nameRef.current?.focus();
+      return;
+    }
+    setBusy(true);
+    const err = await ws.updateWorkspace({ name: name.trim(), ai_schedule_on: ai, filter_mode: mode, filter_level: level });
     setBusy(false);
     setError(err ?? "");
     if (!err) {
@@ -80,7 +89,19 @@ function SettingsForm({ workspace }: { workspace: Workspace }) {
             )}
             <form onSubmit={save} className="flex flex-col gap-3">
               <Panel title="프로젝트 이름">
-                <Input value={name} onChange={(e) => setName(e.target.value)} disabled={locked} maxLength={40} aria-label="프로젝트 이름" />
+                <Input
+                  ref={nameRef}
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setNameError("");
+                  }}
+                  disabled={locked}
+                  maxLength={40}
+                  aria-label="프로젝트 이름"
+                  aria-invalid={!!nameError}
+                />
+                {nameError && <div className="mt-2"><ErrorText>{nameError}</ErrorText></div>}
               </Panel>
 
               <Panel title={<span className="flex items-center gap-1.5"><IconAI className="size-4" /> <span className="hl">AI 일정 도우미</span></span>} desc="대화에서 확정된 약속을 찾아 '캘린더에 추가할까요?' 카드를 띄워요. 끄면 대화를 분석하지 않아요.">
