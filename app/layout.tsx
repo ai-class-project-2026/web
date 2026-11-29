@@ -19,6 +19,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className={`${plex.variable} h-full antialiased`}>
+      <head>
+        {/* 첫 화면(/)에 토큰 없이 오면 CSS·JS를 받기 전에 바로 /login으로 보내요. 앱 안에서 이동해 올 때는 app/page.tsx가 맡아요.
+            보통 인라인 스크립트는 앞에 있는 CSS를 다 받을 때까지 멈춰서 1초 넘게 늦어요. async 스크립트는 CSS를 기다리지 않고,
+            data: 주소라 내려받을 것도 없어요 */}
+        <script async src={`data:text/javascript,${encodeURIComponent(`if(location.pathname==="/"&&!localStorage.getItem("token"))location.replace("/login")`)}`} />
+      </head>
       <body className="flex min-h-full flex-col">
         {/* 로그인 상태·URL에 따라 바뀌는 화면이라 전부 브라우저에서 그려요 (Next 16 cacheComponents) */}
         {/* 마이페이지 > 화면 설정(글자 크기)을 모든 화면에 적용 */}
