@@ -32,9 +32,12 @@ export function DMHome() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <TopBar>
-        <TopBarTitle icon={IconMembers}>팀원</TopBarTitle>
+        {/* 제목은 줄이지 않고, 프로젝트 이름 탭이 길면 탭 쪽을 …으로 줄여요 (긴 이름 하나가 제목을 "팀.."으로 밀어내지 않게) */}
+        <div className="shrink-0">
+          <TopBarTitle icon={IconMembers}>팀원</TopBarTitle>
+        </div>
         <TopBarDivider />
-        <Segmented className="min-w-0 overflow-x-auto" value={tab} onChange={setTab} options={[{ value: "all", label: "전체" }, ...projects.map((w) => ({ value: w.id, label: w.name }))]} />
+        <Segmented className="min-w-0 overflow-x-auto [&>button]:block [&>button]:max-w-40 [&>button]:truncate" value={tab} onChange={setTab} options={[{ value: "all", label: "전체" }, ...projects.map((w) => ({ value: w.id, label: w.name }))]} />
       </TopBar>
 
       <div className="flex min-h-0 flex-1">
