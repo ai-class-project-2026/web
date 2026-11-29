@@ -113,7 +113,8 @@ function mergeById(old: Message[], next: Message[]): Message[] {
 }
 
 type MsgState = { channelId: number; messages: Message[]; hasMore: boolean; loaded: boolean; failed: boolean; denied: boolean };
-const emptyState = (channelId: number): MsgState => ({ channelId, messages: [], hasMore: true, loaded: false, failed: false, denied: false });
+// hasMore는 첫 불러오기가 끝나야 알 수 있어요. 그 전에 true로 두면 빈 채널에도 "이전 메시지 더 보기"가 떠요
+const emptyState = (channelId: number): MsgState => ({ channelId, messages: [], hasMore: false, loaded: false, failed: false, denied: false });
 
 /**
  * Live messages of a channel, oldest first.
