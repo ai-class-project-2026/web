@@ -12,6 +12,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { DateLeaf } from "@/components/ui/date-leaf";
 import { IconAI, IconCalendar, IconChat, IconHidden, IconLoading, IconNext, IconPlace, IconTime } from "@/components/ui/icons";
 import { api } from "@/lib/api";
+import { getToken } from "@/lib/auth";
 
 const screens = [
   ["/login", "로그인/가입"],
@@ -46,6 +47,7 @@ export default function Home() {
 
   useEffect(() => {
     (async () => {
+      if (!getToken()) return router.replace("/login"); // 토큰이 없으면 서버에 묻지 않고 바로 보내요
       try {
         const me = await api.GET("/auth/me");
         if (me.response.status === 401) return router.replace("/login");
@@ -60,6 +62,13 @@ export default function Home() {
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center break-keep px-4 py-10 md:py-14">
+      {/* 주소창으로 들어오면 JS를 다 받기 전에, HTML을 읽는 순간 /login으로 보내요. 위 useEffect는 화면 안에서 이동해 올 때를 맡아요.
+          type을 서버와 브라우저에서 다르게 주는 건 React의 <script> 경고를 피하려는 Next 문서의 방법이에요 */}
+      <script
+        type={typeof window === "undefined" ? "text/javascript" : "text/plain"}
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: `if(!localStorage.getItem("token"))location.replace("/login")` }}
+      />
       <div className="grid items-center gap-10 md:grid-cols-[1.1fr_1fr]">
         {/* 왼쪽: 로고, 한 줄 소개, 버튼 */}
         <div>
