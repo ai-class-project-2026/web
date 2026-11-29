@@ -9,6 +9,9 @@ const plex = IBM_Plex_Sans_KR({
   variable: "--font-plex",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
+  // 한글 글꼴은 글자 범위별로 쪼갠 파일이 수백 개라, 미리 받기(preload)를 켜면 모든 화면 <head>에 232개가 붙어요.
+  // 끄면 화면에 실제로 쓰인 글자의 파일만 받아요 (글꼴은 그대로 적용돼요)
+  preload: false,
 });
 
 export const metadata: Metadata = {
