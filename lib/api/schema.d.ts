@@ -682,6 +682,11 @@ export interface components {
              * @default 2
              */
             level: number;
+            /**
+             * Names
+             * @default []
+             */
+            names: string[];
         };
         /** ModerateResponse */
         ModerateResponse: {
@@ -848,18 +853,21 @@ export interface components {
             /** Due Date */
             due_date?: string | null;
         };
-        /** TodoOut */
+        /**
+         * TodoOut
+         * @description EventOut처럼 제한을 걸지 않았다: 예전에 저장된 공백 제목 때문에 목록 전체가 500이 나면 안 된다.
+         */
         TodoOut: {
+            /** Id */
+            id: number;
+            /** Workspace Id */
+            workspace_id: number;
             /** Title */
             title: string;
             /** Assignee Id */
             assignee_id?: number | null;
             /** Due Date */
             due_date?: string | null;
-            /** Id */
-            id: number;
-            /** Workspace Id */
-            workspace_id: number;
             /** Done */
             done: boolean;
         };
