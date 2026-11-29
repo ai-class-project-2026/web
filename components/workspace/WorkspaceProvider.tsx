@@ -9,7 +9,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { api, type Channel, type Event, type EventInput, type Member, type Message, type Suggestion, type Todo, type User, type Workspace } from "@/lib/api";
 import type { components } from "@/lib/api/schema";
 import { logout } from "@/lib/auth";
-import { useEventsChanged, useWorkspaceChanged } from "@/lib/ws";
+import { useEventsChanged, useTodosChanged, useWorkspaceChanged } from "@/lib/ws";
 import { demoProjects, demoWorkspaceId, dummyMe } from "@/lib/dummy";
 import { demoCache } from "@/components/demo/cache";
 import { errorText } from "@/components/ui/format";
@@ -103,9 +103,19 @@ function LiveProvider({ workspaceId: id, children }: { workspaceId: number; chil
     todosRef.current = todos;
   });
 
+  // 늦게 온 옛 목록이 새 목록을 덮어쓰지 못하게 마지막 요청만 반영해요.
+  // 내가 고치는 중이라 아직 답이 안 온 할 일은 화면 값(바로 반영한 값)을 지켜요. 그 답이 오면 맞춰져요
+  const todoListSeq = useRef(0);
   const reloadTodos = useCallback(() => {
+    const my = ++todoListSeq.current;
     return safe(api.GET("/workspaces/{workspace_id}/todos", { params: { path: { workspace_id: id } } }))
-      .then(({ data }) => !!data && (setTodos(data), true));
+      .then(({ data }) => {
+        if (!data) return false;
+        if (my === todoListSeq.current) {
+          setTodos((cur) => data.map((t) => (todoPending.current.get(t.id)?.size ? cur.find((c) => c.id === t.id) ?? t : t)));
+        }
+        return true;
+      });
   }, [id]);
 
   // 누가 들어오거나 방장이 설정을 바꾸면 멤버 목록과 프로젝트 정보를 다시 받아요. 늦게 온 옛 답이 새 값을 덮어쓰지 못하게 마지막 요청만 반영해요
@@ -130,6 +140,8 @@ function LiveProvider({ workspaceId: id, children }: { workspaceId: number; chil
   }, [id]);
   // 다른 팀원이 일정을 추가·수정·삭제하면(카드로 받은 것도) 캘린더와 "다가오는 일정"이 바로 바뀌어요
   useEventsChanged(listenOn, reloadEvents);
+  // 할 일도 같아요: 다른 팀원이 바꾸면 할 일 화면과 사이드바 "할 일" 숫자가 바로 바뀌어요
+  useTodosChanged(listenOn, reloadTodos);
 
   useEffect(() => {
     let alive = true;
@@ -234,7 +246,8 @@ function LiveProvider({ workspaceId: id, children }: { workspaceId: number; chil
     async createTodo(input) {
       const { data, error } = await safe(api.POST("/workspaces/{workspace_id}/todos", { ...path, body: input }));
       if (!data) return errorText(error);
-      setTodos((ts) => [...ts, data]);
+      // 알림으로 다시 받은 목록에 이미 들어 있을 수 있어요
+      setTodos((ts) => (ts.some((t) => t.id === data.id) ? ts : [...ts, data]));
       return null;
     },
     async updateTodo(todoId, patch) {

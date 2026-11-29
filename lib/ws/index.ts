@@ -10,7 +10,8 @@ type Push =
   | { type: "suggestion_resolved"; data: SuggestionResult }
   | { type: "member_joined"; data: Member }
   | { type: "workspace_updated"; data: Workspace }
-  | { type: "events_changed"; data: { event_id: number } };
+  | { type: "events_changed"; data: { event_id: number } }
+  | { type: "todos_changed"; data: { todo_id: number } };
 // ready: 인증이 끝나 이벤트를 받을 수 있게 된 순간 (처음 연결과 재연결 모두)
 // denied: 서버가 1008로 닫았어요 (없는 채널, 멤버 아님, 토큰 문제). 다시 연결해도 소용없어요
 type Handler = (push: Push | { type: "ready" } | { type: "denied" }) => void;
@@ -290,6 +291,23 @@ export function useEventsChanged(channelId: number | undefined, onChange: () => 
     if (channelId === undefined) return;
     return subscribe(channelId, (p) => {
       if (p.type === "ready" || p.type === "events_changed") ref.current();
+    });
+  }, [channelId]);
+}
+
+/**
+ * 누가(나 포함) 할 일을 추가·수정·삭제하면 불려요 (프로젝트의 모든 채널 소켓으로 알림이 와요).
+ * 할 일 목록을 다시 받을 때 쓰세요. 연결이 (다시) 열릴 때도 불러서, 끊긴 동안 놓친 변화도 채워요.
+ */
+export function useTodosChanged(channelId: number | undefined, onChange: () => void) {
+  const ref = useRef(onChange);
+  useEffect(() => {
+    ref.current = onChange;
+  });
+  useEffect(() => {
+    if (channelId === undefined) return;
+    return subscribe(channelId, (p) => {
+      if (p.type === "ready" || p.type === "todos_changed") ref.current();
     });
   }, [channelId]);
 }
