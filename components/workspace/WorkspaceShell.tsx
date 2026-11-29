@@ -24,7 +24,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
       <Splash tone="error">
         <p>{ws.errorMessage}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
-          <button className={buttonVariants({ variant: "outline" })} onClick={() => location.reload()}>다시 시도</button>
+          {!ws.notFound && <button className={buttonVariants({ variant: "outline" })} onClick={() => location.reload()}>다시 시도</button>}
           <Link className={buttonVariants({ variant: "outline" })} href="/">처음으로</Link>
           <Link className={buttonVariants()} href="/w/demo">데모로 둘러보기</Link>
         </div>

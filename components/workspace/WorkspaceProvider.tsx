@@ -29,6 +29,8 @@ export type WorkspaceCtx = {
   base: string;
   status: "loading" | "ready" | "error";
   errorMessage?: string;
+  /** 없는 프로젝트예요. 다시 시도해도 같으니 "다시 시도" 버튼을 보이지 않아요 */
+  notFound?: boolean;
   me: User | null;
   workspace: Workspace | null;
   members: Member[];
@@ -68,8 +70,11 @@ export function WorkspaceProvider({ workspaceId, children }: { workspaceId: stri
   const demoId = demoWorkspaceId(workspaceId);
   return demoId !== null
     ? <DemoProvider key={workspaceId} id={demoId} base={`/w/${workspaceId}`}>{children}</DemoProvider>
-    : <LiveProvider key={workspaceId} workspaceId={Number(workspaceId)}>{children}</LiveProvider>;
+    // 숫자가 아닌 주소(/w/abc)는 NaN으로 넘겨서 LiveProvider가 서버에 묻지 않고 "없는 프로젝트"로 보여 줘요
+    : <LiveProvider key={workspaceId} workspaceId={/^\d+$/.test(workspaceId) ? Number(workspaceId) : NaN}>{children}</LiveProvider>;
 }
+
+const NOT_FOUND = "이 프로젝트를 찾을 수 없어요"; // 서버의 404 "Workspace not found"와 같은 문구
 
 // 서버가 꺼져 있으면 api 호출이 예외를 던져요. 화면이 멈추지 않게 에러로 바꿔 줘요.
 const OFFLINE = { detail: "서버에 연결할 수 없어요. 서버가 켜져 있는지 확인해 주세요" };
@@ -86,8 +91,10 @@ async function safe<T>(p: Promise<{ data?: T; error?: unknown; response?: Respon
 function LiveProvider({ workspaceId: id, children }: { workspaceId: number; children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [status, setStatus] = useState<WorkspaceCtx["status"]>("loading");
-  const [errorMessage, setErrorMessage] = useState<string>();
+  const valid = Number.isSafeInteger(id);
+  const [status, setStatus] = useState<WorkspaceCtx["status"]>(valid ? "loading" : "error");
+  const [errorMessage, setErrorMessage] = useState<string | undefined>(valid ? undefined : NOT_FOUND);
+  const [notFound, setNotFound] = useState(!valid);
   const [me, setMe] = useState<User | null>(null);
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
@@ -144,6 +151,7 @@ function LiveProvider({ workspaceId: id, children }: { workspaceId: number; chil
   useTodosChanged(listenOn, reloadTodos);
 
   useEffect(() => {
+    if (!valid) return;
     let alive = true;
     (async () => {
       const meRes = await safe(api.GET("/auth/me"));
@@ -171,6 +179,7 @@ function LiveProvider({ workspaceId: id, children }: { workspaceId: number; chil
       ]);
       if (!alive) return;
       if (!ws.data) {
+        setNotFound(ws.response?.status === 404); // 없는 번호이거나 멤버가 아니에요
         setErrorMessage(errorText(ws.error, "이 프로젝트에 들어갈 수 없어요"));
         setStatus("error");
         return;
@@ -197,13 +206,14 @@ function LiveProvider({ workspaceId: id, children }: { workspaceId: number; chil
     };
     // pathname은 처음 한 번만 필요해요 (로그인 후 돌아올 주소)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, router]);
+  }, [id, valid, router]);
 
   const value: WorkspaceCtx = {
     demo: false,
     base: `/w/${id}`,
     status,
     errorMessage,
+    notFound,
     me,
     workspace,
     members,
