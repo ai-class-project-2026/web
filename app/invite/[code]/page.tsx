@@ -2,7 +2,7 @@
 
 // 초대 링크(https://<사이트>/invite/<invite_code>)로 들어오면:
 // 로그인 확인 → GET /invites/{code}로 코드가 맞는지와 팀 이름, AI 일정 도우미가 켜져 있는지 확인
-// → "대화 분석" 안내(초대받은 사람은 설정을 못 바꾸므로 온보딩과 다른 문구) → [동의하고 참가]를 눌러야 POST /invites/{code} → 그 워크스페이스로 이동.
+// → 이미 멤버면 바로 그 워크스페이스로, 아니면 "대화 분석" 안내(초대받은 사람은 설정을 못 바꾸므로 온보딩과 다른 문구) → [동의하고 참가]를 눌러야 POST /invites/{code} → 그 워크스페이스로 이동.
 // 코드가 잘못됐으면 동의 화면 없이 바로 오류를 보여줘요.
 // (사용자 대부분이 미성년자라 자동으로 참가시키지 않아요, 기획서 11장)
 // 로그인 안 했으면 로그인 화면으로 갔다가 다시 이 주소로 돌아와요.
@@ -14,7 +14,7 @@ import { BrandCard } from "@/components/ui/brand-card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/field";
 import { IconLoading } from "@/components/ui/icons";
-import { api } from "@/lib/api";
+import { api, type InvitePreview } from "@/lib/api";
 import { DEMO_ID } from "@/lib/dummy";
 
 const BAD_CODE = "초대 링크가 올바르지 않거나 만료됐어요";
@@ -40,7 +40,10 @@ export default function InvitePage() {
           return setFatal(true);
         }
         const { data, response } = await api.GET("/invites/{code}", { params: { path: { code } } });
-        if (data) return setInfo(data);
+        const preview: InvitePreview | undefined = data;
+        // 이미 멤버면 동의 화면 없이 바로 팀으로 보내요
+        if (preview?.is_member && preview.workspace_id !== undefined) return router.replace(`/w/${preview.workspace_id}`);
+        if (preview) return setInfo(preview);
         if (response.status === 401) return; // 세션이 만료됐어요: 로그인 화면으로 가는 중
         setError(response.status === 404 ? BAD_CODE : "초대 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요");
         setFatal(true);
