@@ -25,7 +25,7 @@ const MODES: { value: Workspace["filter_mode"]; icon: AppIcon; title: string; de
 ];
 
 const LEVELS = [
-  { value: 1, label: "느슨하게", desc: "확실한 욕만 걸러요" },
+  { value: 1, label: "느슨하게", desc: "확실한 욕과 '개' 같은 강조어만 걸러요" },
   { value: 2, label: "보통", desc: "대부분의 욕과 우회 표현" },
   { value: 3, label: "엄격하게", desc: "애매한 표현도 걸러요" },
 ];
