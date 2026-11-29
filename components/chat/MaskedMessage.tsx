@@ -22,7 +22,8 @@ export function MaskedMessage({ message, mode = "mask", isOwner = false, onRepor
   onReport?: ReportFn;
 }) {
   const [shown, setShown] = useState(false);
-  const [reported, setReported] = useState(false);
+  const [reportedNow, setReported] = useState(false);
+  const reported = reportedNow || !!message.reported; // 방금 신고했거나, 예전에 신고한 걸 서버가 알려 줬어요
   const sending = useRef(false); // 연타해도 신고가 한 번만 가게 (state는 다음 화면 갱신에야 바뀌어서 ref로 막아요)
 
   if (!message.is_profane) return <span className="whitespace-pre-wrap break-words">{message.text}</span>;

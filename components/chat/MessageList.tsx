@@ -46,7 +46,7 @@ export function MessageList({ messages, hasMore, onLoadOlder, meId, cards = [], 
   const box = useRef<HTMLDivElement>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [loadError, setLoadError] = useState(false);
-  const [reported, setReported] = useState<Set<number>>(new Set());
+  const [reported, setReported] = useState<Set<number>>(new Set()); // 방금 신고한 메시지 (예전에 신고한 건 m.reported)
   const reporting = useRef(new Set<number>()); // 신고 중인 메시지: 연타해도 한 번만 보내요
   // 화면을 연 뒤에 새로 온 것만 나타나는 효과를 줘요 (채널을 열거나 옛 대화를 불러올 때는 조용히)
   // ponytail: 서버 시계가 내 시계보다 느리면 효과만 빠져요
@@ -232,7 +232,7 @@ export function MessageList({ messages, hasMore, onLoadOlder, meId, cards = [], 
                       </Button>
                     )}
                     {onReport && (
-                      reported.has(m.id) ? (
+                      reported.has(m.id) || m.reported ? (
                         <span className="px-2 text-xs text-muted-foreground">신고됨</span>
                       ) : (
                         <Button
