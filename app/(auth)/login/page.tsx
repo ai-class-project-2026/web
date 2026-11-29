@@ -66,7 +66,7 @@ export default function LoginPage() {
       <form onSubmit={submit} className="flex flex-col gap-3">
         {isSignup && (
           <Field label="이름" hint="팀원들에게 보이는 이름이에요">
-            <Input value={name} onChange={(e) => setName(e.target.value)} required autoComplete="nickname" placeholder="예: 민준" />
+            <Input value={name} onChange={(e) => setName(e.target.value)} required maxLength={50} autoComplete="nickname" placeholder="예: 민준" />
           </Field>
         )}
         <Field label="이메일">

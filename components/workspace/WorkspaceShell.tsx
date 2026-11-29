@@ -127,7 +127,7 @@ function Sidebar() {
         {adding ? (
           <form onSubmit={addChannel}>
             {/* 다른 줄과 같은 높이(36px)·같은 폭이라 눌렀을 때 목록이 밀리지 않아요 */}
-            <Input autoFocus className="h-9 py-0" value={name} onChange={(e) => setName(e.target.value)} placeholder="새 채널 이름 입력 후 Enter" onBlur={() => !name && setAdding(false)} />
+            <Input autoFocus className="h-9 py-0" value={name} onChange={(e) => setName(e.target.value)} maxLength={50} placeholder="새 채널 이름 입력 후 Enter" onBlur={() => !name && setAdding(false)} />
           </form>
         ) : (
           <button onClick={() => setAdding(true)} className={cn(navItemClass(false), "text-muted-foreground")}>
