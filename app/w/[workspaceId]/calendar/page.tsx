@@ -37,6 +37,7 @@ export default function CalendarPage() {
         // 색은 이벤트 모양 클래스(eventClass)가 정해요. 여기서는 종류만 넘겨요.
         title: `${e.title}${e.location ? ` · ${e.location}` : ""}`,
         start: e.start ? `${e.date}T${e.start}` : e.date,
+        end: e.start ? sameDayEnd(e.date, e.start) : undefined,
         allDay: !e.start,
         extendedProps: { kind: cancelled ? "cancelled" : e.source },
       };
@@ -133,6 +134,13 @@ export default function CalendarPage() {
     </main>
     </div>
   );
+}
+
+// 일정에는 끝 시간이 없어서 그냥 두면 FullCalendar가 1시간을 붙여요. 23:30 일정은 자정을 넘겨 다음 날 칸까지 그려지니
+// 시작 + 1시간으로 하되, 23시 이후에 시작하면 그날 23:59:59에서 끝내요
+function sameDayEnd(date: string, start: string) {
+  const h = Number(start.slice(0, 2));
+  return `${date}T${h < 23 ? `${String(h + 1).padStart(2, "0")}${start.slice(2)}` : "23:59:59"}`;
 }
 
 function Legend({ swatch, children }: { swatch: string; children: React.ReactNode }) {
