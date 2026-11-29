@@ -117,7 +117,7 @@ export interface paths {
         };
         /**
          * Preview Invite
-         * @description 초대 페이지용: 가입하지 않고 워크스페이스 이름과 AI 사용 여부만 보여 준다.
+         * @description 초대 페이지용: 가입하지 않고 워크스페이스 이름, AI 사용 여부, 이미 멤버인지만 보여 준다.
          */
         get: operations["preview_invite_invites__code__get"];
         put?: never;
@@ -614,10 +614,14 @@ export interface components {
          * @description 초대 링크 페이지용 미리보기. 가입은 하지 않는다.
          */
         InvitePreview: {
+            /** Workspace Id */
+            workspace_id: number;
             /** Name */
             name: string;
             /** Ai Schedule On */
             ai_schedule_on: boolean;
+            /** Is Member */
+            is_member: boolean;
         };
         /** LoginIn */
         LoginIn: {
@@ -667,6 +671,11 @@ export interface components {
             profanity_spans: number[][];
             /** Client Id */
             client_id?: string | null;
+            /**
+             * Reported
+             * @default false
+             */
+            reported: boolean;
         };
         /** ModerateRequest */
         ModerateRequest: {

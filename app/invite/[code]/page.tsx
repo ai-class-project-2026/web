@@ -14,7 +14,7 @@ import { BrandCard } from "@/components/ui/brand-card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ErrorText } from "@/components/ui/field";
 import { IconLoading } from "@/components/ui/icons";
-import { api, type InvitePreview } from "@/lib/api";
+import { api } from "@/lib/api";
 import { DEMO_ID } from "@/lib/dummy";
 
 const BAD_CODE = "초대 링크가 올바르지 않거나 만료됐어요";
@@ -40,10 +40,9 @@ export default function InvitePage() {
           return setFatal(true);
         }
         const { data, response } = await api.GET("/invites/{code}", { params: { path: { code } } });
-        const preview: InvitePreview | undefined = data;
         // 이미 멤버면 동의 화면 없이 바로 팀으로 보내요
-        if (preview?.is_member && preview.workspace_id !== undefined) return router.replace(`/w/${preview.workspace_id}`);
-        if (preview) return setInfo(preview);
+        if (data?.is_member) return router.replace(`/w/${data.workspace_id}`);
+        if (data) return setInfo(data);
         if (response.status === 401) return; // 세션이 만료됐어요: 로그인 화면으로 가는 중
         setError(response.status === 404 ? BAD_CODE : "초대 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요");
         setFatal(true);

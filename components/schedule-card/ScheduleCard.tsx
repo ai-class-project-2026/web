@@ -98,7 +98,7 @@ export function ScheduleCard({ suggestion, onAct, onRevise, current, registered 
 
         {editing && !registered ? (
           <>
-            {taken && <p role="status" className="mb-2 break-keep text-xs text-destructive">다른 팀원이 먼저 처리해서 카드가 닫혔어요. 고친 내용은 반영되지 않아요</p>}
+            {taken && <p role="status" className="mb-2 break-keep text-xs text-destructive">그사이 카드가 닫혔어요. 고친 내용은 반영되지 않아요</p>}
             <EditForm event={event} update={kind === "update"} busy={busy || taken} onCancel={() => setEditing(false)} onSave={(e, changed) => run("edited", e, changed)} />
             {/* 고쳐서 추가하다 실패해도 이유가 보이게, 수정 중에도 에러를 보여줘요 */}
             {error && <p className="mt-2 text-xs text-destructive">{error}</p>}

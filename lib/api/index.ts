@@ -40,11 +40,11 @@ export type User = S["UserOut"];
 export type Workspace = S["WorkspaceOut"];
 export type Member = S["MemberOut"];
 export type Channel = S["ChannelOut"];
-// 아래 두 타입의 "& { ... }"는 서버에 새로 생긴 칸이에요. schema.d.ts를 다시 만들면 확장은 지워요
 /** 초대 링크 미리보기. is_member면 이미 그 팀 멤버예요 */
-export type InvitePreview = S["InvitePreview"] & { workspace_id?: number; is_member?: boolean };
-/** reported: 내가 이 메시지를 신고했는지 (기록 조회에서만 채워져요. 새 메시지 소켓은 false) */
-export type Message = S["MessageOut"] & { reported?: boolean };
+export type InvitePreview = S["InvitePreview"];
+/** reported: 내가 이 메시지를 신고했는지 (기록 조회에서만 채워져요. 새 메시지 소켓은 false).
+ *  데모·DM 메시지는 서버를 거치지 않아 이 칸이 없어서 선택 칸으로 둬요 */
+export type Message = Omit<S["MessageOut"], "reported"> & { reported?: boolean };
 export type Event = S["EventOut"];
 export type EventInput = S["EventIn"];
 /** 일정 칸 이름 (카드를 고쳐 등록할 때 "내가 고친 칸"으로 보내요) */
