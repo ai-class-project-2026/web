@@ -14,10 +14,12 @@ import { pastel } from "@/components/ui/format";
 import { demoPath } from "@/lib/dummy";
 import { useProjects } from "./useProjects";
 
-export function ProjectRail({ demo, active }: {
+export function ProjectRail({ demo, active, activeName }: {
   demo: boolean;
   /** 지금 보고 있는 것: 프로젝트 id, "dm"(1:1 대화) */
   active: number | "dm" | null;
+  /** 지금 보고 있는 프로젝트의 최신 이름 (설정에서 바꾼 이름이 바로 보이게) */
+  activeName?: string;
 }) {
   const { workspaces } = useProjects(demo);
 
@@ -33,17 +35,20 @@ export function ProjectRail({ demo, active }: {
           스크롤 칸은 밖으로 나간 것을 잘라 버려서, 이름표가 잘리지 않게 칸을 오른쪽으로 넓혀 두고
           넓힌 부분은 마우스가 그냥 통과하게 했어요 (pointer-events-none) */}
       <div className="pointer-events-none -my-1 flex min-h-0 w-[calc(100%+15rem)] flex-1 flex-col gap-2 self-start overflow-y-auto py-1 pr-60 [scrollbar-width:none] *:pointer-events-auto [&::-webkit-scrollbar]:hidden">
-        {workspaces.map((w) => (
-          <RailItem
-            key={w.id}
-            href={demo ? demoPath(w.id) : `/w/${w.id}`}
-            label={w.name}
-            active={active === w.id}
-            className={cn(pastel(w.id), "text-sm font-semibold text-foreground/80")}
-          >
-            {w.name.replace(/\s/g, "").slice(0, 2)}
-          </RailItem>
-        ))}
+        {workspaces.map((w) => {
+          const name = (active === w.id && activeName) || w.name;
+          return (
+            <RailItem
+              key={w.id}
+              href={demo ? demoPath(w.id) : `/w/${w.id}`}
+              label={name}
+              active={active === w.id}
+              className={cn(pastel(w.id), "text-sm font-semibold text-foreground/80")}
+            >
+              {name.replace(/\s/g, "").slice(0, 2)}
+            </RailItem>
+          );
+        })}
 
         <RailItem
           href="/onboarding"

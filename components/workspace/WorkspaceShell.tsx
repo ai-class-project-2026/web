@@ -33,7 +33,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AppFrame demo={ws.demo} active={ws.workspace?.id ?? null} title={ws.workspace?.name} sidebar={<Sidebar />}>
+    <AppFrame demo={ws.demo} active={ws.workspace?.id ?? null} activeName={ws.workspace?.name} title={ws.workspace?.name} sidebar={<Sidebar />}>
       {/* 불러오는 동안에도 화면(children)은 그대로 그려 두고 숨겨요. 안내 문구만 먼저 보여 줘요 */}
       {ws.status === "loading" ? (
         <>

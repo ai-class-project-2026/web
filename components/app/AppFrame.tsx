@@ -11,9 +11,11 @@ import { useState } from "react";
 import { cn } from "cn";
 import { ProjectRail } from "./ProjectRail";
 
-export function AppFrame({ demo, active, title, sidebar, children }: {
+export function AppFrame({ demo, active, activeName, title, sidebar, children }: {
   demo: boolean;
   active: number | "dm" | null;
+  /** 열린 프로젝트의 지금 이름. 레일 목록은 처음 한 번만 받아서, 이름을 바꾸면 이 값으로 덮어써요 */
+  activeName?: string;
   /** 휴대폰 상단에 보일 제목 */
   title?: string;
   sidebar: React.ReactNode;
@@ -38,7 +40,7 @@ export function AppFrame({ demo, active, title, sidebar, children }: {
           open ? "translate-x-0 max-md:shadow-lg" : "-translate-x-full max-md:invisible",
         )}
       >
-        <ProjectRail demo={demo} active={active} />
+        <ProjectRail demo={demo} active={active} activeName={activeName} />
         {/* 서랍 안의 링크를 누르면 닫아요. #해시 링크(/me 목차)는 주소(pathname)가 안 바뀌어서 따로 처리해요.
             휴대폰에서는 오른쪽에 본문이 48px쯤 보이게 폭을 줄여요 (거기를 눌러 닫을 수 있고, 좁은 휴대폰에서도 서랍이 잘리지 않아요) */}
         <aside onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(false)} className="relative flex w-76 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground max-md:max-w-[calc(100vw-7.5rem)]">
