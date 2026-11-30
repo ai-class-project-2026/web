@@ -4,7 +4,7 @@
 // 주소가 /w/demo, /w/demo-2 … 이면 lib/dummy.ts의 가짜 데이터로, 아니면 진짜 서버(@/lib/api)로 동작해요.
 // 화면에서는 const ws = useWorkspace(); 로 꺼내 쓰면 되고, 데모인지 아닌지 신경 쓰지 않아도 돼요.
 
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { api, type Channel, type Event, type EventInput, type Member, type Message, type Suggestion, type Todo, type User, type Workspace } from "@/lib/api";
 import type { components } from "@/lib/api/schema";
@@ -133,9 +133,9 @@ function LiveProvider({ workspaceId: id, children }: { workspaceId: number; chil
     safe(api.GET("/workspaces/{workspace_id}/members", p)).then(({ data }) => data && my === memberSeq.current && setMembers(data));
     safe(api.GET("/workspaces/{workspace_id}", p)).then(({ data }) => data && my === memberSeq.current && setWorkspace(data));
   }, [id]);
-  // 채팅 화면이면 보고 있는 채널의 소켓을 같이 써서 새로 열지 않아요. 다른 화면(캘린더 등)에서는 첫 채널 소켓으로 들어요
-  const { channelId } = useParams<{ channelId?: string }>();
-  const listenOn = channels.find((c) => String(c.id) === channelId)?.id ?? channels[0]?.id;
+  // 프로젝트 알림은 서버가 모든 채널 소켓에 보내서, 늘 첫 채널 소켓으로 들어요.
+  // 보고 있는 채널을 따라 바꾸면 채널을 옮길 때마다 새 소켓의 ready로 멤버·프로젝트·일정·할 일을 전부 다시 받아요
+  const listenOn = channels[0]?.id;
   useWorkspaceChanged(listenOn, reloadShared);
 
   // 알림이 연달아 오면 요청도 여러 개 나가요. 늦게 온 옛 답이 새 목록을 덮어쓰지 못하게 마지막 요청만 반영해요
