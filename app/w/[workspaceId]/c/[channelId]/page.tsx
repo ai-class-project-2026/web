@@ -97,6 +97,12 @@ function LiveChat({ channelId }: { channelId: number }) {
     }
   };
 
+  // 소켓은 로그인 만료도 1008로 닫아서 401 처리가 돌지 않아요.
+  // 한 번 물어봐서 만료였으면 @/lib/api의 401 처리가 로그인 화면으로 보내요
+  useEffect(() => {
+    if (denied) api.GET("/auth/me").catch(() => {});
+  }, [denied]);
+
   // 서버가 이 채널을 거부했어요(1008): 다시 연결해도 소용없으니 안내만 보여줘요
   if (denied) return <ChannelNotFound base={ws.base} first={ws.channels.find((c) => c.id !== channelId)?.id} />;
 
