@@ -231,7 +231,8 @@ function LiveProvider({ workspaceId: id, children }: { workspaceId: number; chil
     async createEvent(input) {
       const { data, error } = await safe(api.POST("/workspaces/{workspace_id}/events", { ...path, body: input }));
       if (!data) return errorText(error);
-      setEvents((es) => [...es, data]);
+      // 알림으로 다시 받은 목록에 이미 들어 있을 수 있어요
+      setEvents((es) => (es.some((e) => e.id === data.id) ? es : [...es, data]));
       return null;
     },
     async updateEvent(eventId, patch) {
