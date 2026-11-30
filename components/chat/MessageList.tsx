@@ -79,9 +79,11 @@ export function MessageList({ messages, hasMore, onLoadOlder, meId, cards = [], 
     prev.current = { first, last, count: messages.length, height: el.scrollHeight };
   }, [messages, meId]);
 
-  // 카드가 새로 뜨면 보이도록 아래로
+  // 카드가 새로 뜨면 보이도록 아래로. 카드가 닫혀 줄어들 때는 보던 자리를 그대로 둬요
+  const prevCards = useRef(0);
   useEffect(() => {
-    if (cards.length) box.current?.scrollTo({ top: box.current.scrollHeight, behavior: "smooth" });
+    if (cards.length > prevCards.current) box.current?.scrollTo({ top: box.current.scrollHeight, behavior: "smooth" });
+    prevCards.current = cards.length;
   }, [cards.length]);
 
   // 이전 메시지 불러오기. 실패해도 "불러오는 중…"에 멈추지 않게 finally에서 꼭 풀어 줘요.
